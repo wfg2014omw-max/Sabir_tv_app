@@ -7,6 +7,8 @@ on:
       - main
     paths:
       - ".github/workflows/build-apk.yml"
+
+jobs:
   build:
     runs-on: ubuntu-latest
     steps:
@@ -21,6 +23,9 @@ on:
 
       - name: Setup Android SDK
         uses: android-actions/setup-android@v3
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
 
       - name: Create WebView project
         run: |
