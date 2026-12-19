@@ -1,0 +1,17 @@
+{
+  "name": "Sabir TV",
+  "short_name": "Sabir TV",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#0c0f14",
+  "theme_color": "#141821",
+  "orientation": "any",
+  "icons": [
+    {
+      "src": "https://wfg2014omw-max.github.io/Sabir_tv_app/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    }
+  ]
+}
