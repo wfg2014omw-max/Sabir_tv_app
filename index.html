@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>تطبيق البث التجريبي</title>
+  <style>
+    body { margin: 0; font-family: system-ui, sans-serif; background: #0f1115; color: #f3f4f6; }
+    header { padding: 12px 16px; background: #171a21; border-bottom: 1px solid #262b36; font-weight: 700; }
+    main { max-width: 900px; margin: 0 auto; padding: 16px; display: grid; gap: 14px; }
+    video { width: 100%; aspect-ratio: 16 / 9; background: #000; border-radius: 10px; }
+    .channels { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
+    button { padding: 12px; border-radius: 8px; border: 1px solid #2d3342; background: #1b1f29; color: #fff; cursor: pointer; }
+    button.active { border-color: #3b82f6; background: #1e293b; }
+    .note { font-size: 13px; color: #9ca3af; }
+  </style>
+</head>
+<body>
+  <header>مشغل القنوات التجريبي</header>
+  <main>
+    <video id="player" controls playsinline></video>
+    <div id="status" class="note">اختر قناة لتجربة التشغيل.</div>
+    <div class="channels" id="channels"></div>
+  </main>
+  <script>
+    const channels = [
+      { name: "قناة تجريبية 1", url: "" },
+      { name: "قناة تجريبية 2", url: "" }
+    ];
+    const player = document.getElementById("player");
+    const statusEl = document.getElementById("status");
+    const listEl = document.getElementById("channels");
+
+    channels.forEach((ch, idx) => {
+      const btn = document.createElement("button");
+      btn.textContent = ch.name;
+      btn.onclick = () => {
+        document.querySelectorAll("button").forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+        if (!ch.url) {
+          statusEl.textContent = "أضف رابط بث مباشر صالح في مصفوفة channels داخل الكود.";
+          return;
+        }
+        player.src = ch.url;
+        player.play().catch(() => {
+          statusEl.textContent = "تعذر التشغيل المباشر (قد يحتاج مشغل HLS أو الرابط محجوب).";
+        });
+      };
+      listEl.appendChild(btn);
+    });
+  </script>
+</body>
+</html>
