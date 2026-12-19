@@ -3,27 +3,36 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Sabir TV — تطبيق البث</title>
+  <title>Sabir TV — مشغل البث و M3U</title>
   <script src="https://cdn.jsdelivr.net/npm/hls.js@latest"></script>
   <style>
     * { box-sizing: border-box; }
     body { margin: 0; font-family: system-ui, -apple-system, sans-serif; background: #0c0f14; color: #f3f4f6; }
     header { padding: 14px 16px; background: #141821; border-bottom: 1px solid #242a38; display: flex; justify-content: space-between; align-items: center; gap: 10px; }
-    .brand { font-weight: 800; font-size: 18px; letter-spacing: 0.3px; }
-    .pill { font-size: 12px; padding: 4px 10px; border-radius: 999px; background: #1d2638; color: #93c5fd; }
-    main { max-width: 960px; margin: 0 auto; padding: 16px; display: grid; gap: 14px; }
-    .player-box { position: relative; background: #000; border-radius: 12px; overflow: hidden; border: 1px solid #242a38; }
+    .brand { font-weight: 800; font-size: 18px; }
+    .pill { font-size: 12px; padding: 4px 10px; border-radius: 999px; background: #1d2638; color: #93c5fd; max-width: 55%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    main { max-width: 960px; margin: 0 auto; padding: 14px; display: grid; gap: 12px; }
+    .player-box { background: #000; border-radius: 12px; overflow: hidden; border: 1px solid #242a38; }
     video { width: 100%; aspect-ratio: 16 / 9; display: block; background: #000; }
-    .controls-bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between; background: #141821; padding: 10px 12px; border-radius: 10px; border: 1px solid #242a38; }
-    .cats { display: flex; flex-wrap: wrap; gap: 8px; }
-    input[type="search"] { width: 100%; padding: 11px 14px; border-radius: 10px; border: 1px solid #2a3142; background: #141821; color: #fff; font-size: 15px; outline: none; }
-    input[type="search"]:focus { border-color: #3b82f6; }
-    button { padding: 9px 13px; border-radius: 9px; border: 1px solid #2c3446; background: #191e2a; color: #f3f4f6; cursor: pointer; font-size: 14px; }
+    .panel { background: #141821; padding: 12px; border-radius: 10px; border: 1px solid #242a38; display: grid; gap: 10px; }
+    .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between; }
+    .input-group { display: flex; gap: 8px; width: 100%; }
+    input[type="text"], input[type="search"] { flex: 1; min-width: 0; padding: 10px 12px; border-radius: 9px; border: 1px solid #2a3142; background: #0f131b; color: #fff; font-size: 14px; outline: none; }
+    input:focus { border-color: #3b82f6; }
+    button, .file-btn { padding: 9px 13px; border-radius: 9px; border: 1px solid #2c3446; background: #191e2a; color: #f3f4f6; cursor: pointer; font-size: 13px; font-weight: 600; display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
+    button.primary { background: #2563eb; border-color: #3b82f6; color: #fff; }
     button.active { border-color: #3b82f6; background: #1e3a5f; color: #fff; }
+    .cats { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 4px; }
+    .cats button { white-space: nowrap; }
     .channels { display: grid; grid-template-columns: repeat(auto-fill, minmax(155px, 1fr)); gap: 10px; }
-    .channel-card { text-align: right; display: grid; gap: 4px; padding: 12px; }
+    .channel-card { position: relative; text-align: right; display: grid; gap: 4px; padding: 12px; background: #141821; border: 1px solid #242a38; border-radius: 10px; cursor: pointer; }
+    .channel-card.active { border-color: #3b82f6; background: #18263b; }
+    .channel-title { font-weight: 700; font-size: 14px; padding-left: 24px; }
     .channel-cat { font-size: 11px; color: #9ca3af; }
-    .status { font-size: 13px; color: #cbd5e1; min-height: 20px; }
+    .fav-btn { position: absolute; top: 8px; left: 8px; padding: 3px 7px; font-size: 13px; background: transparent; border: none; color: #6b7280; }
+    .fav-btn.is-fav { color: #fbbf24; }
+    .status { font-size: 13px; color: #cbd5e1; line-height: 1.5; }
+    .hint { font-size: 12px; color: #9ca3af; }
   </style>
 </head>
 <body>
@@ -37,25 +46,54 @@
       <video id="player" controls playsinline></video>
     </div>
 
-    <div class="controls-bar">
-      <div class="status" id="status">اختر قناة أو أضف روابط m3u8 / mp4 داخل قائمة القنوات.</div>
-      <button id="fsBtn" type="button">ملء الشاشة</button>
+    <div class="panel">
+      <div class="row">
+        <div class="status" id="status">اختر قناة تجريبية بالأسفل أو ألصق رابط بث / قائمة M3U.</div>
+        <button id="fsBtn" type="button">ملء الشاشة</button>
+      </div>
+
+      <div class="input-group">
+        <input id="directUrlInput" type="text" placeholder="ألصق رابط بث مباشر (m3u8 / mp4) للتشغيل الفوري..." />
+        <button id="playDirectBtn" class="primary" type="button">تشغيل</button>
+      </div>
+
+      <div class="input-group">
+        <input id="m3uUrlInput" type="text" placeholder="ألصق رابط قائمة M3U (https://...m3u)..." />
+        <button id="loadM3uUrlBtn" type="button">جلب M3U</button>
+        <label class="file-btn">
+          ملف M3U
+          <input id="m3uFileInput" type="file" accept=".m3u,.m3u8,.txt" hidden />
+        </label>
+      </div>
+      <div class="hint">ملاحظة: الروابط على GitHub Pages لازم تكون HTTPS وتسمح بالتشغيل من المتصفح (CORS).</div>
     </div>
 
     <input id="searchInput" type="search" placeholder="ابحث عن قناة..." />
-
     <div class="cats" id="cats"></div>
     <div class="channels" id="channels"></div>
   </main>
 
   <script>
-    const channels = [
-      { name: "قناة تجريبية 1", category: "منوعات", url: "" },
-      { name: "قناة تجريبية 2", category: "رياضة", url: "" },
-      { name: "قناة تجريبية 3", category: "أخبار", url: "" }
+    const defaultChannels = [
+      {
+        name: "بث تجريبي 1 (Big Buck)",
+        category: "تجريبي",
+        url: "https://test-streams.mux.dev/x36xhzz/x36xhzz.m3u8"
+      },
+      {
+        name: "بث تجريبي 2 (Sintel)",
+        category: "تجريبي",
+        url: "https://bitdash-a.akamaihd.net/content/sintel/hls/playlist.m3u8"
+      },
+      {
+        name: "بث تجريبي 3 (Tears)",
+        category: "تجريبي",
+        url: "https://demo.unified-streaming.com/k8s/features/stable/video/tears-of-steel/tears-of-steel.ism/.m3u8"
+      }
     ];
 
-    const categories = ["الكل", "رياضة", "أخبار", "منوعات"];
+    let channels = [...defaultChannels];
+    let favorites = JSON.parse(localStorage.getItem("sabir_tv_favs") || "[]");
     let activeCategory = "الكل";
     let searchQuery = "";
     let hlsInstance = null;
@@ -66,7 +104,6 @@
     const catsEl = document.getElementById("cats");
     const channelsEl = document.getElementById("channels");
     const searchInput = document.getElementById("searchInput");
-    const fsBtn = document.getElementById("fsBtn");
 
     function destroyHls() {
       if (hlsInstance) {
@@ -75,50 +112,89 @@
       }
     }
 
-    function playChannel(ch, btnEl) {
+    function playStream(name, url, cardEl = null) {
       document.querySelectorAll(".channel-card").forEach(el => el.classList.remove("active"));
-      if (btnEl) btnEl.classList.add("active");
+      if (cardEl) cardEl.classList.add("active");
 
-      nowPlayingEl.textContent = ch.name;
+      nowPlayingEl.textContent = name;
       destroyHls();
 
-      if (!ch.url) {
-        player.removeAttribute("src");
-        player.load();
-        statusEl.textContent = "هذا الرابط فارغ حالياً. ضع رابط m3u8 أو mp4 صالح داخل مصفوفة channels.";
+      if (!url) {
+        statusEl.textContent = "الرابط فارغ.";
         return;
       }
 
-      const isHls = ch.url.includes(".m3u8");
+      const isHls = url.toLowerCase().includes(".m3u8");
 
       if (isHls && window.Hls && Hls.isSupported()) {
         hlsInstance = new Hls({ enableWorker: true });
-        hlsInstance.loadSource(ch.url);
+        hlsInstance.loadSource(url);
         hlsInstance.attachMedia(player);
         hlsInstance.on(Hls.Events.MANIFEST_PARSED, () => {
           player.play().catch(() => {});
-          statusEl.textContent = "جاري البث المباشر (HLS): " + ch.name;
+          statusEl.textContent = "جاري البث: " + name;
         });
         hlsInstance.on(Hls.Events.ERROR, (_, data) => {
           if (data.fatal) {
-            statusEl.textContent = "تعذر تشغيل البث (قد يكون الرابط متوقفاً أو محجوباً بـ CORS).";
+            statusEl.textContent = "تعذر تشغيل البث (الرابط متوقف أو محجوب بـ CORS أو HTTP).";
           }
         });
-      } else if (player.canPlayType("application/vnd.apple.mpegurl") || !isHls) {
-        player.src = ch.url;
-        player.play().then(() => {
-          statusEl.textContent = "جاري التشغيل: " + ch.name;
-        }).catch(() => {
-          statusEl.textContent = "تعذر التشغيل التلقائي، اضغط تشغيل داخل المشغل.";
-        });
       } else {
-        statusEl.textContent = "المتصفح لا يدعم هذا النوع من الروابط.";
+        player.src = url;
+        player.play().then(() => {
+          statusEl.textContent = "جاري التشغيل: " + name;
+        }).catch(() => {
+          statusEl.textContent = "اضغط زر التشغيل داخل الفيديو أو تأكد من صلاحية الرابط.";
+        });
       }
+    }
+
+    function parseM3U(text) {
+      const lines = text.split(/\r?\n/);
+      const parsed = [];
+      let currentName = "";
+      let currentCat = "عام";
+
+      for (let raw of lines) {
+        const line = raw.trim();
+        if (!line) continue;
+        if (line.startsWith("#EXTINF:")) {
+          const groupMatch = line.match(/group-title="([^"]*)"/i);
+          currentCat = (groupMatch && groupMatch[1].trim()) ? groupMatch[1].trim() : "عام";
+          const commaIdx = line.lastIndexOf(",");
+          currentName = commaIdx !== -1 ? line.slice(commaIdx + 1).trim() : "قناة بدون اسم";
+        } else if (!line.startsWith("#")) {
+          parsed.push({
+            name: currentName || "قناة " + (parsed.length + 1),
+            category: currentCat,
+            url: line
+          });
+          currentName = "";
+          currentCat = "عام";
+        }
+      }
+      return parsed;
+    }
+
+    function toggleFavorite(url) {
+      if (favorites.includes(url)) {
+        favorites = favorites.filter(item => item !== url);
+      } else {
+        favorites.push(url);
+      }
+      localStorage.setItem("sabir_tv_favs", JSON.stringify(favorites));
+      renderChannels();
+    }
+
+    function getCategories() {
+      const set = new Set(["الكل", "المفضلة"]);
+      channels.forEach(ch => set.add(ch.category || "عام"));
+      return Array.from(set);
     }
 
     function renderCategories() {
       catsEl.innerHTML = "";
-      categories.forEach(cat => {
+      getCategories().forEach(cat => {
         const btn = document.createElement("button");
         btn.type = "button";
         btn.textContent = cat;
@@ -134,33 +210,97 @@
 
     function renderChannels() {
       channelsEl.innerHTML = "";
+      const q = searchQuery.trim().toLowerCase();
+
       const filtered = channels.filter(ch => {
-        const matchCat = activeCategory === "الكل" || ch.category === activeCategory;
-        const matchSearch = ch.name.toLowerCase().includes(searchQuery.trim().toLowerCase());
+        const matchCat =
+          activeCategory === "الكل" ? true :
+          activeCategory === "المفضلة" ? favorites.includes(ch.url) :
+          ch.category === activeCategory;
+        const matchSearch = ch.name.toLowerCase().includes(q);
         return matchCat && matchSearch;
       });
 
       if (!filtered.length) {
-        channelsEl.innerHTML = '<div class="status">لا توجد قنوات مطابقة للبحث.</div>';
+        channelsEl.innerHTML = '<div class="status">لا توجد قنوات في هذا القسم حالياً.</div>';
         return;
       }
 
       filtered.forEach(ch => {
-        const btn = document.createElement("button");
-        btn.type = "button";
-        btn.className = "channel-card";
-        btn.innerHTML = `<strong>${ch.name}</strong><span class="channel-cat">${ch.category}</span>`;
-        btn.onclick = () => playChannel(ch, btn);
-        channelsEl.appendChild(btn);
+        const card = document.createElement("div");
+        card.className = "channel-card";
+        const isFav = favorites.includes(ch.url);
+
+        card.innerHTML = `
+          <button type="button" class="fav-btn ${isFav ? "is-fav" : ""}" title="مفضلة">★</button>
+          <div class="channel-title">${ch.name}</div>
+          <div class="channel-cat">${ch.category}</div>
+        `;
+
+        card.querySelector(".fav-btn").onclick = e => {
+          e.stopPropagation();
+          toggleFavorite(ch.url);
+        };
+
+        card.onclick = () => playStream(ch.name, ch.url, card);
+        channelsEl.appendChild(card);
       });
     }
+
+    document.getElementById("playDirectBtn").onclick = () => {
+      const url = document.getElementById("directUrlInput").value.trim();
+      if (!url) return;
+      playStream("بث مباشر مخصص", url);
+    };
+
+    document.getElementById("loadM3uUrlBtn").onclick = async () => {
+      const m3uUrl = document.getElementById("m3uUrlInput").value.trim();
+      if (!m3uUrl) return;
+      statusEl.textContent = "جاري تحميل قائمة M3U...";
+      try {
+        const res = await fetch(m3uUrl);
+        if (!res.ok) throw new Error("HTTP " + res.status);
+        const text = await res.text();
+        const list = parseM3U(text);
+        if (!list.length) {
+          statusEl.textContent = "الملف لا يحتوي على قنوات صالحة.";
+          return;
+        }
+        channels = list;
+        activeCategory = "الكل";
+        renderCategories();
+        renderChannels();
+        statusEl.textContent = `تم تحميل ${list.length} قناة بنجاح.`;
+      } catch {
+        statusEl.textContent = "تعذر جلب الرابط مباشرة (غالباً محجوب بـ CORS). حمّل الملف على جهازك وارفعه من زر (ملف M3U).";
+      }
+    };
+
+    document.getElementById("m3uFileInput").onchange = e => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        const list = parseM3U(String(reader.result || ""));
+        if (!list.length) {
+          statusEl.textContent = "لم يتم العثور على قنوات داخل الملف.";
+          return;
+        }
+        channels = list;
+        activeCategory = "الكل";
+        renderCategories();
+        renderChannels();
+        statusEl.textContent = `تم استيراد ${list.length} قناة من الملف.`;
+      };
+      reader.readAsText(file);
+    };
 
     searchInput.addEventListener("input", e => {
       searchQuery = e.target.value;
       renderChannels();
     });
 
-    fsBtn.addEventListener("click", () => {
+    document.getElementById("fsBtn").onclick = () => {
       const target = player.parentElement;
       if (document.fullscreenElement) {
         document.exitFullscreen().catch(() => {});
@@ -169,11 +309,10 @@
       } else if (player.webkitEnterFullscreen) {
         player.webkitEnterFullscreen();
       }
-    });
+    };
 
     renderCategories();
     renderChannels();
   </script>
 </body>
 </html>
-
